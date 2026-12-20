@@ -1,0 +1,68 @@
+name: HealthKit builds
+on:
+  push:
+    branches: [feature/healthkit]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - variant: LiveContainer
+            ref: 97a60f7189115b79e6b328e819f83220a8d9062a
+          - variant: SideStore
+            ref: 3165774fc85a7701abcd405136c082a1670876a1
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          repository: FaultyFaulty-glitch/SideStore
+          ref: ${{ matrix.ref }}
+          path: store
+          submodules: recursive
+          persist-credentials: false
+      - name: Prepare Xcode
+        run: |
+          ls /Applications | grep Xcode
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)/Contents/Developer"
+          xcodebuild -version
+          brew install ldid xcbeautify
+          test "$(git -C store/Dependencies/SideSign rev-parse HEAD)" = 15ceb780651d61bfd01781d7b965ee501c0f4330
+      - name: Build SideStore
+        working-directory: store
+        run: |
+          set -o pipefail
+          make -B build 2>&1 | xcbeautify --renderer github-actions
+          make fakesign
+          make ipa
+          unzip -tq SideStore.ipa
+      - if: matrix.variant == 'LiveContainer'
+        uses: actions/checkout@v6
+        with:
+          repository: LiveContainer/LiveContainer
+          ref: 8db91242de6e8aba139bbb97dcd897dc7ea6294b
+          path: lc
+          submodules: recursive
+          persist-credentials: false
+      - name: Package LiveContainer with local SideStore
+        if: matrix.variant == 'LiveContainer'
+        working-directory: lc
+        env:
+          scheme: LiveContainer
+          archive_path: archive
+        run: |
+          set -eo pipefail
+          xcodebuild archive -archivePath archive -scheme LiveContainer -project LiveContainer.xcodeproj -sdk iphoneos -arch arm64 -configuration Release 2>&1 | xcbeautify
+          grep -Fx 'wget https://github.com/LiveContainer/SideStore/releases/download/nightly/SideStore.ipa' .github/build_github.sh
+          sed -i '' 's|^wget https://github.com/LiveContainer/SideStore/releases/download/nightly/SideStore.ipa$|cp ../../store/SideStore.ipa .|' .github/build_github.sh
+          bash -e .github/build_github.sh
+          unzip -tq LiveContainer+SideStore.ipa
+      - uses: actions/upload-artifact@v6
+        with:
+          name: ${{ matrix.variant }}-HealthKit
+          path: ${{ matrix.variant == 'LiveContainer' && 'lc/LiveContainer+SideStore.ipa' || 'store/SideStore.ipa' }}
+          if-no-files-found: error
+
