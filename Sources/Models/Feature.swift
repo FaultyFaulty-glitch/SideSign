@@ -26,6 +26,7 @@ public struct Feature: RawRepresentable, Hashable, Codable, Sendable, Expressibl
     public init?(entitlement: Entitlement) {
         switch entitlement {
         case .appGroups:                       self = .appGroups
+        case .healthKit:                       self = .healthKit
         case .interAppAudio:                   self = .interAppAudio
         case .associatedDomains:               self = .associatedDomains
         case .dataProtection:                  self = .dataProtection
@@ -54,6 +55,7 @@ public struct Feature: RawRepresentable, Hashable, Codable, Sendable, Expressibl
 
 public extension Feature {
     static let appGroups: Feature                       = "APG3427HIY"
+    static let healthKit: Feature                       = "HK421J6T7P"
     static let gameCenter: Feature                      = "gameCenter"
     static let inAppPurchase: Feature                   = "inAppPurchase"
     static let pushNotifications: Feature               = "push"
@@ -77,11 +79,13 @@ public extension Feature {
 
     static let freeFeatures: Set<Feature> = [
         .appGroups,
+        .healthKit,
         .interAppAudio
     ]
 
     static let paidFeatures: Set<Feature> = [
         .appGroups,
+        .healthKit,
         .interAppAudio,
         .gameCenter,
         .inAppPurchase,

@@ -15,6 +15,17 @@ import GSACryptoKit
 struct SideSignTests {
 
     @Test
+    func basicHealthKitCapability() throws {
+        let entitlement = Entitlement(rawValue: "com.apple.developer.healthkit")
+        let feature = try #require(Feature(entitlement: entitlement))
+        #expect(feature.rawValue == "HK421J6T7P")
+        #expect(TeamType.free.allowedEntitlements?.contains(entitlement) == true)
+        #expect(TeamType.free.allowedFeatures?.contains(feature) == true)
+        #expect(TeamType.individual.allowedFeatures?.contains(feature) == true)
+        #expect(TeamType.free.allowedEntitlements?.contains(.healthKitAccess) == false)
+    }
+
+    @Test
     func deviceInitializationAndFiltering() throws {
         let device = Device(name: "My iPhone", identifier: "00008030-001234567890ABCD", type: .iPhone)
         #expect(device.name == "My iPhone")
