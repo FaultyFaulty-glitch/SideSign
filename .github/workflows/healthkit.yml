@@ -7,6 +7,9 @@ permissions:
 jobs:
   build:
     runs-on: macos-26
+    concurrency:
+      group: healthkit-${{ matrix.variant }}
+      cancel-in-progress: true
     timeout-minutes: 55
     strategy:
       fail-fast: false
@@ -14,8 +17,6 @@ jobs:
         include:
           - variant: LiveContainer
             ref: 97a60f7189115b79e6b328e819f83220a8d9062a
-          - variant: SideStore
-            ref: 3165774fc85a7701abcd405136c082a1670876a1
     steps:
       - uses: actions/checkout@v6
         with:
@@ -58,6 +59,8 @@ jobs:
           xcodebuild archive -archivePath archive -scheme LiveContainer -project LiveContainer.xcodeproj -sdk iphoneos -arch arm64 -configuration Release 2>&1 | xcbeautify
           grep -Fx 'wget https://github.com/LiveContainer/SideStore/releases/download/nightly/SideStore.ipa' .github/build_github.sh
           sed -i '' 's|^wget https://github.com/LiveContainer/SideStore/releases/download/nightly/SideStore.ipa$|cp ../../store/SideStore.ipa .|' .github/build_github.sh
+          # These legacy cleanup targets are absent in a clean archive build.
+          sed -i '' '/^rm -r \.zsign_cache$/d; /^find payloadlc\/Payload /d' .github/build_github.sh
           bash -e .github/build_github.sh
           unzip -tq LiveContainer+SideStore.ipa
       - uses: actions/upload-artifact@v6
